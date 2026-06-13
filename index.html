@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Grade SMP</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{background:linear-gradient(135deg,#667eea,#764ba2);min-height:100vh;color:#fff}
+.hidden{display:none}
+.login{display:flex;justify-content:center;align-items:center;height:100vh}
+.card{background:rgba(255,255,255,.15);backdrop-filter:blur(10px);padding:30px;border-radius:20px;width:350px;animation:up .8s}
+input,select{width:100%;padding:12px;margin:8px 0;border:none;border-radius:10px}
+button{padding:12px 18px;border:none;border-radius:10px;background:#00c896;color:white;cursor:pointer}
+.sidebar{position:fixed;width:240px;height:100%;background:rgba(0,0,0,.25);padding:20px}
+.sidebar a{display:block;color:#fff;text-decoration:none;padding:12px;margin:5px 0;border-radius:10px}
+.sidebar a:hover{background:rgba(255,255,255,.2)}
+.main{margin-left:260px;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.box{background:rgba(255,255,255,.15);padding:20px;border-radius:15px;transition:.3s}
+.box:hover{transform:translateY(-8px)}
+.page{display:none}
+.active{display:block}
+table{width:100%;border-collapse:collapse;background:white;color:black;margin-top:10px}
+th,td{padding:10px;border:1px solid #ddd}
+h1,h2{margin-bottom:10px}
+@keyframes up{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<div id="loginPage" class="login">
+<div class="card">
+<h1>🎓 Smart Grade SMP</h1><br>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">Masuk</button>
+<p style="margin-top:10px">admin / 12345</p>
+</div>
+</div>
+
+<div id="app" class="hidden">
+<div class="sidebar">
+<h2>Smart Grade</h2>
+<a href="#" onclick="showPage('dashboard')"><i class="fa fa-chart-line"></i> Dashboard</a>
+<a href="#" onclick="showPage('siswa')"><i class="fa fa-user-graduate"></i> Data Siswa</a>
+<a href="#" onclick="showPage('guru')"><i class="fa fa-chalkboard-teacher"></i> Data Guru</a>
+<a href="#" onclick="showPage('mapel')"><i class="fa fa-book"></i> Mata Pelajaran</a>
+<a href="#" onclick="showPage('nilai')"><i class="fa fa-pen"></i> Input Nilai</a>
+<a href="#" onclick="showPage('laporan')"><i class="fa fa-file"></i> Laporan</a>
+<a href="#" onclick="logout()"><i class="fa fa-sign-out"></i> Logout</a>
+</div>
+
+<div class="main">
+
+<div id="dashboard" class="page active">
+<h1>Dashboard</h1>
+<div class="cards">
+<div class="box"><h2 id="jmlSiswa">0</h2>Siswa</div>
+<div class="box"><h2 id="jmlGuru">0</h2>Guru</div>
+<div class="box"><h2 id="jmlNilai">0</h2>Data Nilai</div>
+</div><br>
+<canvas id="chart"></canvas>
+</div>
+
+<div id="siswa" class="page">
+<h1>Data Siswa</h1>
+<input id="namaSiswa" placeholder="Nama Siswa">
+<button onclick="tambahSiswa()">Tambah</button>
+<table><thead><tr><th>Nama</th></tr></thead><tbody id="tbSiswa"></tbody></table>
+</div>
+
+<div id="guru" class="page">
+<h1>Data Guru</h1>
+<input id="namaGuru" placeholder="Nama Guru">
+<button onclick="tambahGuru()">Tambah</button>
+<table><thead><tr><th>Nama</th></tr></thead><tbody id="tbGuru"></tbody></table>
+</div>
+
+<div id="mapel" class="page">
+<h1>Mata Pelajaran</h1>
+<input id="namaMapel" placeholder="Nama Mata Pelajaran">
+<button onclick="tambahMapel()">Tambah</button>
+<table><thead><tr><th>Mata Pelajaran</th></tr></thead><tbody id="tbMapel"></tbody></table>
+</div>
+
+<div id="nilai" class="page">
+<h1>Input Nilai</h1>
+<input id="nsiswa" placeholder="Nama Siswa">
+<input id="nmapel" placeholder="Mata Pelajaran">
+<input id="nnilai" type="number" placeholder="Nilai">
+<button onclick="tambahNilai()">Simpan</button>
+</div>
+
+<div id="laporan" class="page">
+<h1>Laporan Nilai</h1>
+<table>
+<thead><tr><th>Siswa</th><th>Mapel</th><th>Nilai</th></tr></thead>
+<tbody id="tbNilai"></tbody>
+</table>
+</div>
+
+</div>
+</div>
+
+<script>
+function clickSound(){
+const a=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEA");
+a.play().catch(()=>{});
+}
+document.addEventListener('click',clickSound);
+
+function login(){
+if(user.value==="admin" && pass.value==="12345"){
+loginPage.classList.add("hidden");
+app.classList.remove("hidden");
+loadAll();
+}else alert("Login gagal");
+}
+
+function logout(){location.reload()}
+
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function getData(k){return JSON.parse(localStorage.getItem(k)||"[]")}
+function setData(k,v){localStorage.setItem(k,JSON.stringify(v))}
+
+function tambahSiswa(){
+let d=getData("siswa"); d.push(namaSiswa.value);
+setData("siswa",d); namaSiswa.value=""; loadAll();
+}
+
+function tambahGuru(){
+let d=getData("guru"); d.push(namaGuru.value);
+setData("guru",d); namaGuru.value=""; loadAll();
+}
+
+function tambahMapel(){
+let d=getData("mapel"); d.push(namaMapel.value);
+setData("mapel",d); namaMapel.value=""; loadAll();
+}
+
+function tambahNilai(){
+let d=getData("nilai");
+d.push({siswa:nsiswa.value,mapel:nmapel.value,nilai:nnilai.value});
+setData("nilai",d);
+nsiswa.value=nmapel.value=nnilai.value="";
+loadAll();
+}
+
+function loadAll(){
+tbSiswa.innerHTML=getData("siswa").map(x=>`<tr><td>${x}</td></tr>`).join("");
+tbGuru.innerHTML=getData("guru").map(x=>`<tr><td>${x}</td></tr>`).join("");
+tbMapel.innerHTML=getData("mapel").map(x=>`<tr><td>${x}</td></tr>`).join("");
+tbNilai.innerHTML=getData("nilai").map(x=>`<tr><td>${x.siswa}</td><td>${x.mapel}</td><td>${x.nilai}</td></tr>`).join("");
+
+jmlSiswa.innerText=getData("siswa").length;
+jmlGuru.innerText=getData("guru").length;
+jmlNilai.innerText=getData("nilai").length;
+
+if(window.myChart) myChart.destroy();
+window.myChart=new Chart(document.getElementById("chart"),{
+type:'bar',
+data:{
+labels:['Siswa','Guru','Nilai'],
+datasets:[{data:[getData("siswa").length,getData("guru").length,getData("nilai").length]}]
+}
+});
+}
+</script>
+</body>
+</html>
